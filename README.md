@@ -1,6 +1,23 @@
 # Café POS System
 
+![Next.js](https://img.shields.io/badge/Next.js_14-000000?logo=nextdotjs&logoColor=white) ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white) ![Supabase](https://img.shields.io/badge/Supabase-3FCF8E?logo=supabase&logoColor=white) ![Tailwind](https://img.shields.io/badge/Tailwind_CSS-06B6D4?logo=tailwindcss&logoColor=white) ![License](https://img.shields.io/badge/License-Apache_2.0-blue)
+
 A full-stack, cloud-native Point of Sale, Kitchen Display, and Self-Ordering platform for cafés built with Next.js 14, TypeScript, Tailwind CSS, and Supabase.
+
+
+## How an order flows
+
+```mermaid
+flowchart LR
+    Q[Customer scans table QR<br/>/order/token] --> O[(Supabase orders)]
+    C[Cashier POS terminal<br/>/pos] --> O
+    O -->|Realtime| K[Kitchen display<br/>/kitchen]
+    K -->|To Cook, Preparing, Completed| O
+    O -->|Realtime| S[Customer status screen<br/>/customer]
+    C --> P[Payment<br/>cash, card, UPI QR]
+    P --> O
+    O --> R[Reports and analytics<br/>/reports, /admin]
+```
 
 ## Key Features
 
@@ -104,3 +121,7 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 | `/customer` | Public / Screen | Customer-facing order status view |
 | `/counter` | Public / Screen | Counter terminal display |
 | `/order/[token]` | Public (Token) | Customer QR self-ordering page |
+
+---
+
+Originally built for the Odoo hackathon.
