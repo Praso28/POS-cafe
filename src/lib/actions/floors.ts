@@ -1,5 +1,7 @@
 "use server";
 
+import { authorize } from "@/lib/auth/server";
+import { CAN_MANAGE } from "@/lib/auth/permissions";
 import { getDb } from "@/lib/supabase/db";
 import { revalidatePath } from "next/cache";
 import type { Floor } from "@/lib/types/database";
@@ -21,6 +23,8 @@ export async function getFloors() {
 }
 
 export async function createFloor(formData: FormData) {
+    const auth = await authorize(CAN_MANAGE);
+    if (!auth.ok) return { error: auth.error };
   const supabase = await getDb();
 
   const name = formData.get("name") as string;
@@ -46,6 +50,8 @@ export async function createFloor(formData: FormData) {
 }
 
 export async function updateFloor(id: string, formData: FormData) {
+    const auth = await authorize(CAN_MANAGE);
+    if (!auth.ok) return { error: auth.error };
   const supabase = await getDb();
 
   const name = formData.get("name") as string;
@@ -72,6 +78,8 @@ export async function updateFloor(id: string, formData: FormData) {
 }
 
 export async function deleteFloor(id: string) {
+    const auth = await authorize(CAN_MANAGE);
+    if (!auth.ok) return { error: auth.error };
   const supabase = await getDb();
 
   const { error } = await supabase.from("floors").delete().eq("id", id);

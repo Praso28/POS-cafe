@@ -2,52 +2,28 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
+import { homeForRole, safeRedirectPath, canAccessPath } from "@/lib/auth/permissions";
+import { getCurrentRole } from "@/lib/auth/server";
 
 export async function signIn(formData: FormData) {
-    const email = formData.get("email") as string;
-    const password = formData.get("password") as string;
-    const redirectTo = formData.get("redirectTo") as string | null;
+    const email = String(formData.get("email") ?? "").trim();
+    const password = String(formData.get("password") ?? "");
+    const requested = safeRedirectPath(formData.get("redirectTo") as string | null, "");
+
+    if (!email || !password) {
+        return { error: "Email and password are required." };
+    }
 
     const supabase = await createClient();
-
-    const { error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-    });
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
 
     if (error) {
         return { error: error.message };
     }
 
-    redirect(redirectTo || "/pos");
-}
-
-export async function signUp(formData: FormData) {
-    const email = formData.get("email") as string;
-    const password = formData.get("password") as string;
-    const role = formData.get("role") as string || "cashier"; // Get role from form
-
-    const supabase = await createClient();
-
-    // Store role in user_metadata during signup
-    const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-            data: {
-                role: role, // Store role directly in user metadata
-            }
-        }
-    });
-
-    if (error) {
-        return { error: error.message };
-    }
-
-    return { 
-        success: "Account created! You can now login.",
-        userId: data.user?.id 
-    };
+    const role = await getCurrentRole();
+    const target = requested && canAccessPath(requested, role) ? requested : homeForRole(role);
+    redirect(target);
 }
 
 export async function signOut() {
@@ -65,11 +41,6 @@ export async function getUser() {
 export async function getUserWithRole() {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
-    
     if (!user) return null;
-    
-    return {
-        ...user,
-        role: user.user_metadata?.role as string | undefined,
-    };
+    return { ...user, role: await getCurrentRole() };
 }

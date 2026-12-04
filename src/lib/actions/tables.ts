@@ -1,5 +1,7 @@
 "use server";
 
+import { authorize } from "@/lib/auth/server";
+import { CAN_MANAGE, CAN_SELL } from "@/lib/auth/permissions";
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/lib/supabase/db";
 import type { CafeTable, TableWithFloor, TableStatus } from "@/lib/types/database";
@@ -110,6 +112,8 @@ export async function updateTableStatus(
     status: TableStatus,
     orderId?: string | null
 ): Promise<{ error?: string }> {
+    const auth = await authorize(CAN_SELL);
+    if (!auth.ok) return { error: auth.error };
     const supabase = await getDb();
 
     const updateData: Record<string, unknown> = { status };
@@ -144,6 +148,8 @@ export async function reserveTable(
     reservationName: string,
     reservedUntil?: Date
 ): Promise<{ error?: string }> {
+    const auth = await authorize(CAN_SELL);
+    if (!auth.ok) return { error: auth.error };
     const supabase = await getDb();
 
     const { error } = await supabase
@@ -168,6 +174,8 @@ export async function releaseTable(tableId: string): Promise<{ error?: string }>
 }
 
 export async function createTable(formData: FormData) {
+    const auth = await authorize(CAN_MANAGE);
+    if (!auth.ok) return { error: auth.error };
     const supabase = await getDb();
 
     const name = formData.get("name") as string;
@@ -192,6 +200,8 @@ export async function createTable(formData: FormData) {
 }
 
 export async function updateTable(id: string, formData: FormData) {
+    const auth = await authorize(CAN_MANAGE);
+    if (!auth.ok) return { error: auth.error };
     const supabase = await getDb();
 
     const name = formData.get("name") as string;
@@ -219,6 +229,8 @@ export async function updateTable(id: string, formData: FormData) {
 }
 
 export async function deleteTable(id: string) {
+    const auth = await authorize(CAN_MANAGE);
+    if (!auth.ok) return { error: auth.error };
     const supabase = await getDb();
 
     const { error } = await supabase.from("tables").delete().eq("id", id);
@@ -231,6 +243,8 @@ export async function deleteTable(id: string) {
 }
 
 export async function toggleTableActive(id: string, active: boolean) {
+    const auth = await authorize(CAN_MANAGE);
+    if (!auth.ok) return { error: auth.error };
     const supabase = await getDb();
 
     const { error } = await supabase

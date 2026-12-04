@@ -8,9 +8,9 @@ export default async function Home() {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     
-    // If authenticated, redirect to POS
+    // Signed-in staff go to the login route, which sends them to their role's home page
     if (user) {
-        redirect("/pos");
+        redirect("/login");
     }
 
     return (
@@ -32,11 +32,6 @@ export default async function Home() {
                     <Link href="/login">
                         <Button size="lg" className="w-full sm:w-auto text-lg px-8 py-6">
                             Login
-                        </Button>
-                    </Link>
-                    <Link href="/login?mode=signup">
-                        <Button size="lg" variant="outline" className="w-full sm:w-auto text-lg px-8 py-6">
-                            Sign Up
                         </Button>
                     </Link>
                 </div>

@@ -1,5 +1,7 @@
 "use server";
 
+import { authorize } from "@/lib/auth/server";
+import { CAN_MANAGE } from "@/lib/auth/permissions";
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/lib/supabase/db";
 import type { Product } from "@/lib/types/database";
@@ -17,6 +19,8 @@ export async function getProducts(): Promise<Product[]> {
 }
 
 export async function createProduct(formData: FormData) {
+    const auth = await authorize(CAN_MANAGE);
+    if (!auth.ok) return { error: auth.error };
     const supabase = await getDb();
 
     const name = (formData.get("name") as string)?.trim();
@@ -69,6 +73,8 @@ export async function createProduct(formData: FormData) {
 }
 
 export async function updateProduct(id: string, formData: FormData) {
+    const auth = await authorize(CAN_MANAGE);
+    if (!auth.ok) return { error: auth.error };
     const supabase = await getDb();
 
     const name = (formData.get("name") as string)?.trim();
@@ -121,6 +127,8 @@ export async function updateProduct(id: string, formData: FormData) {
 }
 
 export async function deleteProduct(id: string) {
+    const auth = await authorize(CAN_MANAGE);
+    if (!auth.ok) return { error: auth.error };
     const supabase = await getDb();
 
     const { error } = await supabase.from("products").delete().eq("id", id);
@@ -133,6 +141,8 @@ export async function deleteProduct(id: string) {
 }
 
 export async function toggleProductActive(id: string, active: boolean) {
+    const auth = await authorize(CAN_MANAGE);
+    if (!auth.ok) return { error: auth.error };
     const supabase = await getDb();
 
     const { error } = await supabase

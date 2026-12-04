@@ -1,5 +1,7 @@
 "use server";
 
+import { authorize } from "@/lib/auth/server";
+import { CAN_SELL } from "@/lib/auth/permissions";
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/lib/supabase/db";
 import type { PosSession, PosSessionWithTerminal } from "@/lib/types/database";
@@ -72,6 +74,8 @@ export async function openSession(
     terminalId?: string,
     sessionName?: string
 ): Promise<{ session?: PosSession; error?: string }> {
+    const auth = await authorize(CAN_SELL);
+    if (!auth.ok) return { error: auth.error };
     const supabase = await getDb();
     const { data: { user } } = await supabase.auth.getUser();
 
@@ -113,6 +117,8 @@ export async function openSession(
 }
 
 export async function closeSession(sessionId: string): Promise<{ error?: string; totalSales?: number }> {
+    const auth = await authorize(CAN_SELL);
+    if (!auth.ok) return { error: auth.error };
     const supabase = await getDb();
 
     // Check for open/unpaid orders
