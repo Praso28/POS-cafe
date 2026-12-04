@@ -1,5 +1,7 @@
 "use server";
 
+import { authorize } from "@/lib/auth/server";
+import { CAN_SELL } from "@/lib/auth/permissions";
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/lib/supabase/db";
 import type { Payment } from "@/lib/types/database";
@@ -9,6 +11,8 @@ export async function createPayment(
     method: string,
     amount: number
 ): Promise<{ payment?: Payment; error?: string }> {
+    const auth = await authorize(CAN_SELL);
+    if (!auth.ok) return { error: auth.error };
     const supabase = await getDb();
 
     // Validate amount
@@ -61,6 +65,8 @@ export async function createPayment(
 }
 
 export async function confirmPayment(paymentId: string, orderId: string): Promise<{ error?: string }> {
+    const auth = await authorize(CAN_SELL);
+    if (!auth.ok) return { error: auth.error };
     const supabase = await getDb();
 
     // Use atomic function to ensure payment and order are updated together
@@ -86,6 +92,8 @@ export async function confirmPayment(paymentId: string, orderId: string): Promis
 }
 
 export async function cancelPayment(paymentId: string): Promise<{ error?: string }> {
+    const auth = await authorize(CAN_SELL);
+    if (!auth.ok) return { error: auth.error };
     const supabase = await getDb();
 
     const { error } = await supabase
@@ -117,6 +125,8 @@ export async function getPaymentByOrder(orderId: string): Promise<Payment | null
 
 // Mark completed order as paid/archived (called from kitchen when order is picked up)
 export async function archiveOrder(orderId: string): Promise<{ error?: string }> {
+    const auth = await authorize(CAN_SELL);
+    if (!auth.ok) return { error: auth.error };
     const supabase = await getDb();
 
     const { error } = await supabase

@@ -1,5 +1,7 @@
 "use server";
 
+import { authorize } from "@/lib/auth/server";
+import { CAN_MANAGE } from "@/lib/auth/permissions";
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/lib/supabase/db";
 import type { ProductVariant } from "@/lib/types/database";
@@ -21,6 +23,8 @@ export async function getProductVariants(productId: string): Promise<ProductVari
 }
 
 export async function createProductVariant(formData: FormData) {
+    const auth = await authorize(CAN_MANAGE);
+    if (!auth.ok) return { error: auth.error };
     const supabase = await getDb();
 
     const product_id = formData.get("product_id") as string;
@@ -44,6 +48,8 @@ export async function createProductVariant(formData: FormData) {
 }
 
 export async function updateProductVariant(id: string, formData: FormData) {
+    const auth = await authorize(CAN_MANAGE);
+    if (!auth.ok) return { error: auth.error };
     const supabase = await getDb();
 
     const attribute_name = formData.get("attribute_name") as string;
@@ -64,6 +70,8 @@ export async function updateProductVariant(id: string, formData: FormData) {
 }
 
 export async function deleteProductVariant(id: string) {
+    const auth = await authorize(CAN_MANAGE);
+    if (!auth.ok) return { error: auth.error };
     const supabase = await getDb();
 
     const { error } = await supabase.from("product_variants").delete().eq("id", id);
@@ -76,6 +84,8 @@ export async function deleteProductVariant(id: string) {
 }
 
 export async function toggleProductVariantActive(id: string, active: boolean) {
+    const auth = await authorize(CAN_MANAGE);
+    if (!auth.ok) return { error: auth.error };
     const supabase = await getDb();
 
     const { error } = await supabase

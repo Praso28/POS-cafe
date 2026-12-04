@@ -69,7 +69,7 @@ export default async function AdminDashboard() {
                 </CardHeader>
                 <CardContent className="space-y-4">
                     <p className="text-gray-600">
-                        Welcome to your Café POS System! Here's how to get started:
+                        Welcome to your Café POS System! Here&apos;s how to get started:
                     </p>
                     <ol className="list-decimal list-inside space-y-2 text-gray-600">
                         <li>

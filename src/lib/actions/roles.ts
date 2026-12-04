@@ -2,144 +2,65 @@
 
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/lib/supabase/db";
-import type { UserRole, RoleType } from "@/lib/types/database";
+import { authorize, getCurrentRole } from "@/lib/auth/server";
+import { isRole } from "@/lib/auth/permissions";
+import type { RoleType } from "@/lib/types/database";
 
-export async function getUserRole(userId: string): Promise<UserRole | null> {
+export interface StaffRole {
+    user_id: string;
+    role: RoleType;
+    created_at: string;
+    updated_at: string;
+}
+
+/** The signed-in user's role, or null. Safe to call from client components. */
+export async function getMyRole(): Promise<RoleType | null> {
+    return getCurrentRole();
+}
+
+export async function hasRole(allowed: readonly RoleType[]): Promise<boolean> {
+    const role = await getCurrentRole();
+    return !!role && allowed.includes(role);
+}
+
+/** Admin only: give a user a staff role (one role per user). */
+export async function assignRole(userId: string, role: RoleType): Promise<{ error?: string }> {
+    const auth = await authorize(["admin"]);
+    if (!auth.ok) return { error: auth.error };
+    if (!isRole(role)) return { error: "Unknown role." };
+
     const supabase = await getDb();
-    
-    const { data, error } = await supabase
-        .from("user_roles")
-        .select("*")
-        .eq("user_id", userId)
-        .single();
-
-    if (error) {
-        // No role found, default behavior
-        return null;
-    }
-    return data;
-}
-
-export async function getCurrentUserRole(): Promise<UserRole | null> {
-    const supabase = await getDb();
-    const { data: { user } } = await supabase.auth.getUser();
-
-    if (!user) return null;
-
-    // First check user_metadata (new approach)
-    const role = user.user_metadata?.role as RoleType | undefined;
-    
-    if (role) {
-        // Return role from metadata (generate a pseudo-ID since metadata doesn't have one)
-        return {
-            id: `metadata-${user.id}`,
-            user_id: user.id,
-            role: role,
-            permissions: {},
-            created_at: user.created_at || new Date().toISOString(),
-            updated_at: user.updated_at || user.created_at || new Date().toISOString(),
-        };
-    }
-
-    // Fallback to user_roles table (legacy approach)
-    return getUserRole(user.id);
-}
-
-export async function hasRole(requiredRole: RoleType): Promise<boolean> {
-    const userRole = await getCurrentUserRole();
-    
-    if (!userRole) {
-        return false;
-    }
-
-    // Role hierarchy: admin > manager > cashier > kitchen > viewer
-    const roleHierarchy: Record<RoleType, number> = {
-        admin: 5,
-        manager: 4,
-        cashier: 3,
-        kitchen: 2,
-        viewer: 1,
-    };
-
-    return roleHierarchy[userRole.role] >= roleHierarchy[requiredRole];
-}
-
-export async function hasPermission(permission: string): Promise<boolean> {
-    const userRole = await getCurrentUserRole();
-    
-    if (!userRole) return false;
-    
-    // Admins have all permissions
-    if (userRole.role === "admin") return true;
-    
-    // Check specific permission in permissions object
-    const permissions = userRole.permissions as Record<string, boolean>;
-    return permissions[permission] === true;
-}
-
-export async function assignRole(
-    userId: string, 
-    role: RoleType, 
-    permissions?: Record<string, boolean>
-): Promise<{ error?: string }> {
-    const supabase = await getDb();
-    const { data: { user } } = await supabase.auth.getUser();
-
-    if (!user) return { error: "Not authenticated" };
-
-    // Check if current user is admin
-    const currentUserRole = await getUserRole(user.id);
-    if (!currentUserRole || currentUserRole.role !== "admin") {
-        return { error: "Only admins can assign roles" };
-    }
-
     const { error } = await supabase
         .from("user_roles")
-        .upsert({
-            user_id: userId,
-            role,
-            permissions: permissions || {},
-            updated_at: new Date().toISOString(),
-        }, {
-            onConflict: "user_id,role"
-        });
+        .upsert({ user_id: userId, role }, { onConflict: "user_id" });
 
     if (error) return { error: error.message };
-
     revalidatePath("/admin");
     return {};
 }
 
-export async function removeRole(userId: string, role: RoleType): Promise<{ error?: string }> {
+/** Admin only: remove a user's staff role. */
+export async function removeRole(userId: string): Promise<{ error?: string }> {
+    const auth = await authorize(["admin"]);
+    if (!auth.ok) return { error: auth.error };
+
     const supabase = await getDb();
-    const { data: { user } } = await supabase.auth.getUser();
-
-    if (!user) return { error: "Not authenticated" };
-
-    // Check if current user is admin
-    const currentUserRole = await getUserRole(user.id);
-    if (!currentUserRole || currentUserRole.role !== "admin") {
-        return { error: "Only admins can remove roles" };
-    }
-
-    const { error } = await supabase
-        .from("user_roles")
-        .delete()
-        .eq("user_id", userId)
-        .eq("role", role);
+    const { error } = await supabase.from("user_roles").delete().eq("user_id", userId);
 
     if (error) return { error: error.message };
-
     revalidatePath("/admin");
     return {};
 }
 
-export async function getAllUserRoles(): Promise<UserRole[]> {
-    const supabase = await getDb();
+/** Admin only: list every staff role. */
+export async function getAllUserRoles(): Promise<StaffRole[]> {
+    const auth = await authorize(["admin"]);
+    if (!auth.ok) return [];
 
+    const supabase = await getDb();
     const { data, error } = await supabase
         .from("user_roles")
-        .select("*")
+        .select("user_id, role, created_at, updated_at")
         .order("created_at", { ascending: false });
 
     if (error) {
@@ -147,36 +68,4 @@ export async function getAllUserRoles(): Promise<UserRole[]> {
         return [];
     }
     return data || [];
-}
-
-// Helper function to check access for server actions
-export async function requireRole(requiredRole: RoleType): Promise<{ authorized: boolean; error?: string }> {
-    const hasRequiredRole = await hasRole(requiredRole);
-    
-    if (!hasRequiredRole) {
-        return { 
-            authorized: false, 
-            error: `Access denied. Required role: ${requiredRole}` 
-        };
-    }
-    
-    return { authorized: true };
-}
-
-// Convenient self-service role switcher for demo and development
-export async function switchMyRole(newRole: RoleType = "admin"): Promise<{ error?: string; success?: boolean }> {
-    const supabase = await getDb();
-    const { data: { user }, error: userErr } = await supabase.auth.getUser();
-    if (!user || userErr) return { error: "Not authenticated" };
-
-    const { error } = await supabase.auth.updateUser({
-        data: { role: newRole }
-    });
-    if (error) return { error: error.message };
-
-    revalidatePath("/admin");
-    revalidatePath("/pos");
-    revalidatePath("/kitchen");
-    revalidatePath("/reports");
-    return { success: true };
 }

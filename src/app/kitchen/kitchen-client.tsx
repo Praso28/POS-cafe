@@ -8,7 +8,6 @@ import { updateOrderStatus, toggleItemPrepared } from "@/lib/actions/orders";
 import { archiveOrder } from "@/lib/actions/payments";
 import { useRealtimeOrders } from "@/hooks/use-realtime-orders";
 import { useToast } from "@/hooks/use-toast";
-import { RoleGuard } from "@/components/auth/role-guard";
 import type { OrderWithItems } from "@/lib/types/database";
 
 // Format date consistently to avoid hydration mismatch
@@ -168,7 +167,6 @@ export function KitchenClient({ initialOrders }: KitchenClientProps) {
 
     return (
         <div className="min-h-screen bg-gray-900 text-white">
-            {/* Temporarily removed RoleGuard - blocking users */}
             {/* Header */}
             <header className="bg-gray-800 px-6 py-4 flex items-center justify-between">
                 <h1 className="text-2xl font-bold flex items-center gap-2">

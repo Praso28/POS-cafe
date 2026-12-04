@@ -1,5 +1,7 @@
 "use server";
 
+import { authorize } from "@/lib/auth/server";
+import { CAN_SELL } from "@/lib/auth/permissions";
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/lib/supabase/db";
 import type { CustomerDisplaySession } from "@/lib/types/database";
@@ -22,6 +24,8 @@ export async function createOrUpdateDisplaySession(
     orderId: string | null,
     displayMode: "order" | "welcome" | "thankyou" | "idle" = "order"
 ): Promise<{ session?: CustomerDisplaySession; error?: string }> {
+    const auth = await authorize(CAN_SELL);
+    if (!auth.ok) return { error: auth.error };
     const supabase = await getDb();
 
     // Try to upsert the display session
@@ -47,6 +51,8 @@ export async function setDisplayOrder(
     terminalId: string,
     orderId: string
 ): Promise<{ error?: string }> {
+    const auth = await authorize(CAN_SELL);
+    if (!auth.ok) return { error: auth.error };
     const result = await createOrUpdateDisplaySession(terminalId, orderId, "order");
     if (result.error) return { error: result.error };
 
@@ -55,6 +61,8 @@ export async function setDisplayOrder(
 }
 
 export async function setDisplayIdle(terminalId: string): Promise<{ error?: string }> {
+    const auth = await authorize(CAN_SELL);
+    if (!auth.ok) return { error: auth.error };
     const result = await createOrUpdateDisplaySession(terminalId, null, "idle");
     if (result.error) return { error: result.error };
 
@@ -63,6 +71,8 @@ export async function setDisplayIdle(terminalId: string): Promise<{ error?: stri
 }
 
 export async function setDisplayThankYou(terminalId: string): Promise<{ error?: string }> {
+    const auth = await authorize(CAN_SELL);
+    if (!auth.ok) return { error: auth.error };
     const supabase = await getDb();
 
     const { error } = await supabase

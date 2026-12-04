@@ -58,47 +58,9 @@ FROM (
 CROSS JOIN floors f
 WHERE f.name = t.floor_name;
 
--- =============================================
--- SAMPLE ORDERS AND POS SESSIONS (with actual user ID)
--- =============================================
-
--- Create a POS Session
-INSERT INTO pos_sessions (user_id, status) VALUES
-  ('76020d59-85b1-4131-a05e-8fc4defbcd6a', 'open');
-
--- Create sample orders
-INSERT INTO orders (table_id, session_id, status, total, created_at)
-SELECT 
-  t.id as table_id,
-  s.id as session_id,
-  'paid',
-  350.00,
-  now()
-FROM tables t, pos_sessions s
-WHERE t.name = 'Table 1' AND s.status = 'open'
-LIMIT 1;
-
-INSERT INTO orders (table_id, session_id, status, total, created_at)
-SELECT 
-  t.id as table_id,
-  s.id as session_id,
-  'completed',
-  250.00,
-  now()
-FROM tables t, pos_sessions s
-WHERE t.name = 'Table 2' AND s.status = 'open'
-LIMIT 1;
-
-INSERT INTO orders (table_id, session_id, status, total, created_at)
-SELECT 
-  t.id as table_id,
-  s.id as session_id,
-  'open',
-  450.00,
-  now()
-FROM tables t, pos_sessions s
-WHERE t.name = 'Table 3' AND s.status = 'open'
-LIMIT 1;
+-- Staff accounts and their roles are not seeded here, because auth users
+-- differ per project. Run `npm run seed:demo` to create the demo staff
+-- accounts (see README).
 
 -- =============================================
 -- VERIFICATION QUERIES

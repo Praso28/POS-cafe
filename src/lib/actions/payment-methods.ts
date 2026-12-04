@@ -1,5 +1,7 @@
 "use server";
 
+import { authorize } from "@/lib/auth/server";
+import { CAN_MANAGE } from "@/lib/auth/permissions";
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/lib/supabase/db";
 import type { PaymentMethod } from "@/lib/types/database";
@@ -16,6 +18,8 @@ export async function getPaymentMethods(): Promise<PaymentMethod[]> {
 }
 
 export async function updatePaymentMethod(id: string, formData: FormData) {
+    const auth = await authorize(CAN_MANAGE);
+    if (!auth.ok) return { error: auth.error };
     const supabase = await getDb();
 
     const enabled = formData.get("enabled") === "true";
@@ -38,6 +42,8 @@ export async function updatePaymentMethod(id: string, formData: FormData) {
 }
 
 export async function togglePaymentMethodEnabled(id: string, enabled: boolean) {
+    const auth = await authorize(CAN_MANAGE);
+    if (!auth.ok) return { error: auth.error };
     const supabase = await getDb();
 
     const { error } = await supabase

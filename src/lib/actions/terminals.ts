@@ -1,5 +1,7 @@
 "use server";
 
+import { authorize } from "@/lib/auth/server";
+import { CAN_MANAGE } from "@/lib/auth/permissions";
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/lib/supabase/db";
 import type { PosTerminal } from "@/lib/types/database";
@@ -49,6 +51,8 @@ export async function getPosTerminal(id: string): Promise<PosTerminal | null> {
 }
 
 export async function createPosTerminal(formData: FormData): Promise<{ terminal?: PosTerminal; error?: string }> {
+    const auth = await authorize(CAN_MANAGE);
+    if (!auth.ok) return { error: auth.error };
     const supabase = await getDb();
     const { data: { user } } = await supabase.auth.getUser();
 
@@ -79,6 +83,8 @@ export async function createPosTerminal(formData: FormData): Promise<{ terminal?
 }
 
 export async function updatePosTerminal(id: string, formData: FormData): Promise<{ error?: string }> {
+    const auth = await authorize(CAN_MANAGE);
+    if (!auth.ok) return { error: auth.error };
     const supabase = await getDb();
 
     const name = formData.get("name") as string;
@@ -107,6 +113,8 @@ export async function updatePosTerminal(id: string, formData: FormData): Promise
 }
 
 export async function deletePosTerminal(id: string): Promise<{ error?: string }> {
+    const auth = await authorize(CAN_MANAGE);
+    if (!auth.ok) return { error: auth.error };
     const supabase = await getDb();
 
     const { error } = await supabase
@@ -122,6 +130,8 @@ export async function deletePosTerminal(id: string): Promise<{ error?: string }>
 }
 
 export async function toggleTerminalActive(id: string, active: boolean): Promise<{ error?: string }> {
+    const auth = await authorize(CAN_MANAGE);
+    if (!auth.ok) return { error: auth.error };
     const supabase = await getDb();
 
     const { error } = await supabase

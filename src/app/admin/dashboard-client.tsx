@@ -295,7 +295,7 @@ export function DashboardClient() {
                             <YAxis yAxisId="left" />
                             <YAxis yAxisId="right" orientation="right" />
                             <Tooltip
-                                labelFormatter={(hour) => `${hour}:00 - ${hour + 1}:00`}
+                                labelFormatter={(hour) => `${hour}:00 - ${Number(hour) + 1}:00`}
                             />
                             <Legend />
                             <Line
