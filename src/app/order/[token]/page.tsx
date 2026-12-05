@@ -4,13 +4,13 @@ import { redirect } from "next/navigation";
 import { OrderClient } from "./order-client";
 
 interface PageProps {
-    params: {
+    params: Promise<{
         token: string;
-    };
+    }>;
 }
 
 export default async function SelfOrderPage({ params }: PageProps) {
-    const { token } = params;
+    const { token } = await params;
     
     // Validate token
     const tokenData = await getOrderToken(token);

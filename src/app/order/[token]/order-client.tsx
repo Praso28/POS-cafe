@@ -8,8 +8,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from "next/navigation";
-import type { Product, OrderToken, OrderType } from "@/lib/types/database";
-import { createOrder, addOrderItem, sendToKitchen } from "@/lib/actions/orders";
+import type { Product, OrderToken } from "@/lib/types/database";
+import { placeSelfOrder } from "@/lib/actions/self-order";
 import QRCode from "react-qr-code";
 
 interface OrderClientProps {
@@ -25,7 +25,7 @@ interface CartItem {
 
 type OrderMode = "dine-in" | "takeaway" | "pickup";
 
-export function OrderClient({ token, tokenData, products }: OrderClientProps) {
+export function OrderClient({ token, products }: OrderClientProps) {
     const [cart, setCart] = useState<CartItem[]>([]);
     const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -83,41 +83,24 @@ export function OrderClient({ token, tokenData, products }: OrderClientProps) {
 
         setIsSubmitting(true);
         try {
-            // Create order with order type and customer info
-            const orderResult = await createOrder(
-                tokenData.table_id,
-                tokenData.session_id,
-                orderMode as OrderType,
-                customerName || undefined,
-                customerPhone || undefined
-            );
-            
-            if (orderResult.error || !orderResult.order) {
-                toast({ variant: "destructive", title: "Error", description: orderResult.error });
-                return;
-            }
+            const result = await placeSelfOrder({
+                token,
+                orderType: orderMode,
+                customerName: customerName || undefined,
+                customerPhone: customerPhone || undefined,
+                items: cart.map((item) => ({ productId: item.product.id, quantity: item.quantity })),
+            });
 
-            // Add all items to order (using quantity parameter for efficiency)
-            for (const item of cart) {
-                const itemResult = await addOrderItem(
-                    orderResult.order.id,
-                    item.product.id,
-                    item.product.price,
-                    null,  // variantId
-                    null,  // variantLabel
-                    item.quantity  // quantity
-                );
-                if (itemResult.error) {
-                    toast({ variant: "destructive", title: "Error", description: itemResult.error });
-                    return;
-                }
+            if (result.error || !result.orderId) {
+                toast({ variant: "destructive", title: "Error", description: result.error ?? "Could not place the order" });
+                return;
             }
 
             // Note: Don't send to kitchen yet - cashier will process payment first
             // Self-orders go to "open" status for cashier to review and process
 
             // Success
-            setPlacedOrderId(orderResult.order.id);
+            setPlacedOrderId(result.orderId);
             setOrderPlaced(true);
             setCart([]);
             toast({
@@ -159,7 +142,7 @@ export function OrderClient({ token, tokenData, products }: OrderClientProps) {
                                 </p>
                             ) : (
                                 <p className="text-gray-600">
-                                    Your order has been received. {customerPhone ? "We'll notify you" : "Please check"} when it's ready for {orderMode === "takeaway" ? "takeaway" : "pickup"}.
+                                    Your order has been received. {customerPhone ? "We'll notify you" : "Please check"} when it&apos;s ready for {orderMode === "takeaway" ? "takeaway" : "pickup"}.
                                 </p>
                             )}
                         </div>

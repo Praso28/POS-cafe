@@ -1,5 +1,7 @@
 "use server";
 
+import { authorize } from "@/lib/auth/server";
+import { CAN_VIEW_REPORTS } from "@/lib/auth/permissions";
 import { revalidatePath } from "next/cache";
 
 /**
@@ -64,6 +66,8 @@ export async function emailReport(
     },
     format: "pdf" | "excel"
 ): Promise<{ success?: boolean; error?: string }> {
+    const auth = await authorize(CAN_VIEW_REPORTS);
+    if (!auth.ok) return { error: auth.error };
     try {
         // Validate email
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

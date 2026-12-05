@@ -1,5 +1,7 @@
 "use server";
 
+import { authorize } from "@/lib/auth/server";
+import { CAN_SELL } from "@/lib/auth/permissions";
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/lib/supabase/db";
 import type { OrderToken } from "@/lib/types/database";
@@ -19,6 +21,8 @@ export async function createOrderToken(
     sessionId: string,
     expiresInHours: number = 24
 ): Promise<{ token?: OrderToken; error?: string }> {
+    const auth = await authorize(CAN_SELL);
+    if (!auth.ok) return { error: auth.error };
     const supabase = await getDb();
 
     // Generate unique token
@@ -115,6 +119,8 @@ export async function getAllTokens(): Promise<OrderToken[]> {
 }
 
 export async function deactivateToken(tokenId: string): Promise<{ error?: string }> {
+    const auth = await authorize(CAN_SELL);
+    if (!auth.ok) return { error: auth.error };
     const supabase = await getDb();
 
     const { error } = await supabase
@@ -129,6 +135,8 @@ export async function deactivateToken(tokenId: string): Promise<{ error?: string
 }
 
 export async function deleteToken(tokenId: string): Promise<{ error?: string }> {
+    const auth = await authorize(CAN_SELL);
+    if (!auth.ok) return { error: auth.error };
     const supabase = await getDb();
 
     const { error } = await supabase.from("order_tokens").delete().eq("id", tokenId);

@@ -34,7 +34,6 @@ import { useToast } from "@/hooks/use-toast";
 import { signOut } from "@/lib/actions/auth";
 import { exportToPDF, exportToExcel } from "@/lib/utils/export";
 import { emailReport } from "@/lib/actions/reports";
-import { RoleGuard } from "@/components/auth/role-guard";
 import type { OrderWithItems, PosSession, Product } from "@/lib/types/database";
 
 interface ReportsClientProps {
@@ -190,7 +189,6 @@ export function ReportsClient({ initialOrders, sessions, products, userIds }: Re
 
     return (
         <div className="min-h-screen bg-gray-100">
-            {/* Temporarily removed RoleGuard - blocking users */}
             {/* Header */}
             <header className="bg-white shadow-sm border-b px-6 py-4 flex items-center justify-between">
                 <div className="flex items-center gap-4">

@@ -1,5 +1,7 @@
 "use server";
 
+import { authorize } from "@/lib/auth/server";
+import { CAN_COOK, CAN_SELL, CAN_SELL_OR_COOK } from "@/lib/auth/permissions";
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/lib/supabase/db";
 import type { Order, OrderItem, OrderWithItems, OrderType } from "@/lib/types/database";
@@ -12,6 +14,8 @@ export async function createOrder(
     customerPhone?: string,
     notes?: string
 ): Promise<{ order?: Order; error?: string }> {
+    const auth = await authorize(CAN_SELL);
+    if (!auth.ok) return { error: auth.error };
     const supabase = await getDb();
 
     // Use atomic function to prevent race conditions
@@ -139,6 +143,8 @@ export async function addOrderItem(
     variantLabel?: string | null,
     quantity: number = 1
 ): Promise<{ error?: string }> {
+    const auth = await authorize(CAN_SELL);
+    if (!auth.ok) return { error: auth.error };
     const supabase = await getDb();
 
     // Validate quantity
@@ -227,6 +233,8 @@ export async function updateItemQuantity(
     orderId: string,
     qty: number
 ): Promise<{ error?: string }> {
+    const auth = await authorize(CAN_SELL);
+    if (!auth.ok) return { error: auth.error };
     const supabase = await getDb();
 
     if (qty <= 0) {
@@ -247,6 +255,8 @@ export async function updateItemQuantity(
 }
 
 export async function removeOrderItem(itemId: string, orderId: string): Promise<{ error?: string }> {
+    const auth = await authorize(CAN_SELL);
+    if (!auth.ok) return { error: auth.error };
     const supabase = await getDb();
 
     const { error } = await supabase.from("order_items").delete().eq("id", itemId);
@@ -272,6 +282,8 @@ async function updateOrderTotal(orderId: string) {
 }
 
 export async function sendToKitchen(orderId: string): Promise<{ error?: string }> {
+    const auth = await authorize(CAN_SELL);
+    if (!auth.ok) return { error: auth.error };
     const supabase = await getDb();
 
     // Allow sending orders to kitchen before or after payment
@@ -296,6 +308,8 @@ export async function updateOrderStatus(
     orderId: string,
     status: "open" | "sent" | "preparing" | "completed" | "paid"
 ): Promise<{ error?: string }> {
+    const auth = await authorize(CAN_SELL_OR_COOK);
+    if (!auth.ok) return { error: auth.error };
     const supabase = await getDb();
 
     const { error } = await supabase
@@ -368,6 +382,8 @@ export async function toggleItemPrepared(
     itemId: string,
     prepared: boolean
 ): Promise<{ error?: string }> {
+    const auth = await authorize(CAN_COOK);
+    if (!auth.ok) return { error: auth.error };
     const supabase = await getDb();
 
     const { error } = await supabase
@@ -398,6 +414,8 @@ export async function checkAllItemsPrepared(orderId: string): Promise<boolean> {
 
 // Cancel and delete an order, releasing the table
 export async function cancelOrder(orderId: string): Promise<{ error?: string }> {
+    const auth = await authorize(CAN_SELL);
+    if (!auth.ok) return { error: auth.error };
     const supabase = await getDb();
 
     // Get the order to find the table
@@ -434,6 +452,8 @@ export async function cancelOrder(orderId: string): Promise<{ error?: string }> 
 
 // Clean up empty orders older than specified hours
 export async function cleanupEmptyOrders(olderThanHours: number = 1): Promise<{ deletedCount: number; error?: string }> {
+    const auth = await authorize(CAN_SELL);
+    if (!auth.ok) return { deletedCount: 0, error: auth.error };
     const supabase = await getDb();
 
     const cutoffTime = new Date();
@@ -498,6 +518,8 @@ export async function cleanupEmptyOrders(olderThanHours: number = 1): Promise<{ 
 
 // Complete an order and release the table
 export async function completeOrder(orderId: string): Promise<{ error?: string }> {
+    const auth = await authorize(CAN_SELL_OR_COOK);
+    if (!auth.ok) return { error: auth.error };
     const supabase = await getDb();
 
     // Use atomic function to ensure order completion and table release happen together
@@ -546,6 +568,8 @@ export async function updateOrderType(
     orderId: string,
     orderType: "dine-in" | "takeaway" | "delivery" | "pickup" | "drive-thru"
 ): Promise<{ error?: string }> {
+    const auth = await authorize(CAN_SELL);
+    if (!auth.ok) return { error: auth.error };
     const supabase = await getDb();
 
     const { error } = await supabase
@@ -566,6 +590,8 @@ export async function updateOrderCustomer(
     customerPhone?: string,
     notes?: string
 ): Promise<{ error?: string }> {
+    const auth = await authorize(CAN_SELL);
+    if (!auth.ok) return { error: auth.error };
     const supabase = await getDb();
 
     const { error } = await supabase
