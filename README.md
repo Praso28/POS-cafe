@@ -4,7 +4,7 @@
 
 A full-stack, cloud-native Point of Sale, Kitchen Display, and Self-Ordering platform for cafés built with Next.js 15, TypeScript, Tailwind CSS, and Supabase.
 
-**Live demo:** _coming soon_ (sign in with one of the demo staff buttons on the login page).
+**Live demo:** [pos-cafe-psi.vercel.app](https://pos-cafe-psi.vercel.app) (sign in with one of the demo staff buttons on the login page).
 
 | POS terminal | Admin dashboard | QR self-ordering |
 |---|---|---|
@@ -109,7 +109,7 @@ cp .env.example .env.local
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | Browser and server | Project URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Browser and server | Publishable (anon) key. Safe to expose; RLS protects the data |
-| `NEXT_PUBLIC_APP_URL` | Server actions | The deployed origin, e.g. `https://pos-cafe.vercel.app` |
+| `NEXT_PUBLIC_APP_URL` | Server actions | The deployed origin, e.g. `https://pos-cafe-psi.vercel.app` |
 | `NEXT_PUBLIC_DEMO_MODE` | Login page | `true` shows one-click demo staff logins. Leave unset for a real café |
 | `SUPABASE_SERVICE_ROLE_KEY` | `npm run seed:demo` only | Bypasses RLS. Never put it in the app's hosting env or a `NEXT_PUBLIC_` variable |
 
